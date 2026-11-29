@@ -75,10 +75,17 @@ class Bot:
 
         if holding:
             hold = seq - self.entry_seq
+            qty = state.positions[SYMBOL].qty
+            if qty <= 0:
+                # Defensive: a position the harness reports as empty (e.g. a
+                # sell was rejected) must not leave us sending zero-qty
+                # sells every bar; drop the entry state and move on.
+                self.entry_close = None
+                self.entry_seq = None
+                return []
             if (close * 10000 >= self.entry_close * (10000 + TP_BPS)
                     or close * 10000 <= self.entry_close * (10000 - SL_BPS)
                     or hold >= MAX_HOLD):
-                qty = state.positions[SYMBOL].qty
                 self.entry_close = None
                 self.entry_seq = None
                 return [{"side": "sell", "symbol": SYMBOL, "qty": qty,
